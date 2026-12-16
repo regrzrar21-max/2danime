@@ -40,9 +40,10 @@ fun configureAppCheck(context: Context, intent: Intent?) {
                 Log.w(TAG, "No debug token found in Intent extra.")
             }
 
-            FirebaseAppCheck.getInstance(FirebaseApp.getInstance()).installAppCheckProviderFactory(
+            FirebaseAppCheck.getInstance().installAppCheckProviderFactory(
     DebugAppCheckProviderFactory.getInstance()
 )
+
             )
             Log.d(TAG, "DebugAppCheckProviderFactory installed.")
         } else {
@@ -54,9 +55,10 @@ fun configureAppCheck(context: Context, intent: Intent?) {
             if (resId != 0) {
                 val siteKey = context.getString(resId)
                 if (siteKey.isNotBlank()) {
-                    FirebaseAppCheck.getInstance(FirebaseApp.getInstance()).installAppCheckProviderFactory(
+                    FirebaseAppCheck.getInstance().installAppCheckProviderFactory(
     RecaptchaEnterpriseAppCheckProviderFactory.getInstance()
 )
+
                     )
                     Log.d(TAG, "RecaptchaAppCheckProviderFactory installed.")
                 } else {
