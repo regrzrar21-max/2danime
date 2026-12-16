@@ -108,6 +108,25 @@ class StudioViewModel(
         }
     }
 
+    private fun formatApiOrUnexpectedError(t: Throwable, fallbackKu: String): String {
+        val combinedText = buildString {
+            append(t.message.orEmpty())
+            append(" ")
+            append(t::class.simpleName.orEmpty())
+            append(" ")
+            append(t.cause?.message.orEmpty())
+        }
+        val isApiKeyIssue = combinedText.contains("API key", ignoreCase = true) ||
+            combinedText.contains("InvalidAPIKey", ignoreCase = true) ||
+            combinedText.contains("API_KEY_INVALID", ignoreCase = true)
+
+        return if (isApiKeyIssue) {
+            "کلیلی APIی ڕاستەقینە دیاری نەکراوە یان نادروستە. تکایە کلیلێکی دروستی Gemini / Firebase API دابنێ."
+        } else {
+            t.localizedMessage?.takeIf { it.isNotBlank() } ?: fallbackKu
+        }
+    }
+
     fun enhancePromptOnly(context: Context) {
         val state = _uiState.value
         val imageUri = state.selectedImageUri
@@ -145,9 +164,17 @@ class StudioViewModel(
                         streamingPromptPreview = "",
                         enhancedPlan = plan,
                         editableEnglishPrompt = plan.enhancedEnglishPrompt,
-                        statusBannerKu = "دەقەکە بە سەرکەوتوویی وەرگێڕدرا و بۆ ئەنیمەیشنی ٢ ڕەهەندی ئامادەکرا."
+                        statusBannerKu = "پلانی ٢ ڕەهەندی ئامادەکرا و وەرگیرا بۆ ئەوەی بە سەرکەوتوویی دەقەکە بدەقە بکرێت."
                     )
                 }
+            } catch (e: CancellationException) {
+                _uiState.update {
+                    it.copy(
+                        isEnhancingOnly = false,
+                        streamingPromptPreview = ""
+                    )
+                }
+                throw e
             } catch (e: TimeoutCancellationException) {
                 Log.e(TAG, "Prompt enhancement timed out", e)
                 _uiState.update {
@@ -157,16 +184,17 @@ class StudioViewModel(
                         errorMessageKu = "کاتی وەڵامدانەوەی Gemini تەواو بوو. تکایە دووبارە هەوڵ بدەرەوە."
                     )
                 }
-            } catch (e: CancellationException) {
-                _uiState.update { it.copy(isEnhancingOnly = false, streamingPromptPreview = "") }
-                throw e
-            } catch (e: Exception) {
-                Log.e(TAG, "Prompt enhancement failed", e)
+            } catch (t: Throwable) {
+                Log.e(TAG, "Prompt enhancement failed", t)
+                val msg = formatApiOrUnexpectedError(
+                    t,
+                    "باشترکردنی دەق سەرکەوتوو نەبوو."
+                )
                 _uiState.update {
                     it.copy(
                         isEnhancingOnly = false,
                         streamingPromptPreview = "",
-                        errorMessageKu = e.localizedMessage ?: "باشترکردنی دەق سەرکەوتوو نەبوو."
+                        errorMessageKu = msg
                     )
                 }
             }
@@ -198,7 +226,6 @@ class StudioViewModel(
                     statusBannerKu = null
                 )
             }
-
             try {
                 // Step 1: Enhance Sorani Kurdish prompt -> English 2D storyboard plan via Firebase AI Logic
                 val existingPlan = state.enhancedPlan
@@ -329,7 +356,8 @@ class StudioViewModel(
                 _uiState.update {
                     it.copy(
                         pipelineStage = PipelineStage.Idle,
-                        statusBannerKu = "پڕۆسەی دروستکردن وەستێنرا."
+                        streamingPromptPreview = "",
+                        statusBannerKu = "پرۆسەی دروستکردن وەستێنرا."
                     )
                 }
                 throw e
@@ -338,6 +366,7 @@ class StudioViewModel(
                 val msg = "کاتی پەیوەندی تەواو بوو. تکایە دووبارە هەوڵ بدەرەوە."
                 _uiState.update {
                     it.copy(
+                        streamingPromptPreview = "",
                         pipelineStage = PipelineStage.Error(msg, e.localizedMessage),
                         errorMessageKu = msg
                     )
@@ -346,16 +375,21 @@ class StudioViewModel(
                 Log.e(TAG, "Veo pipeline error: ${e.technicalMessage}", e)
                 _uiState.update {
                     it.copy(
+                        streamingPromptPreview = "",
                         pipelineStage = PipelineStage.Error(e.userMessageKu, e.technicalMessage),
                         errorMessageKu = e.userMessageKu
                     )
                 }
-            } catch (e: Exception) {
-                Log.e(TAG, "Unexpected pipeline failure", e)
-                val msg = e.localizedMessage ?: "هەڵەیەکی نەخوازراو ڕوویدا."
+            } catch (t: Throwable) {
+                Log.e(TAG, "Unexpected pipeline failure", t)
+                val msg = formatApiOrUnexpectedError(
+                    t,
+                    "هەڵەیەکی نەخوازراو ڕوویدا."
+                )
                 _uiState.update {
                     it.copy(
-                        pipelineStage = PipelineStage.Error(msg, e.stackTraceToString().take(300)),
+                        streamingPromptPreview = "",
+                        pipelineStage = PipelineStage.Error(msg, t.stackTraceToString().take(300)),
                         errorMessageKu = msg
                     )
                 }
@@ -397,10 +431,12 @@ class StudioViewModel(
                         statusBannerKu = "کلیپی ${clip.clipIndex} بە سەرکەوتوویی لە گالەری پاشەکەوت کرا."
                     )
                 }
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed saving clip ${clip.clipIndex}", e)
+            } catch (t: Throwable) {
+                Log.e(TAG, "Failed saving clip ${clip.clipIndex}", t)
                 _uiState.update {
-                    it.copy(errorMessageKu = e.localizedMessage ?: "نەتوانرا کلیپەکە دابگیرێت.")
+                    it.copy(
+                        errorMessageKu = t.localizedMessage ?: "نەتوانرا کلیپەکە دابگیرێت."
+                    )
                 }
             }
         }
@@ -426,9 +462,11 @@ class StudioViewModel(
             context.startActivity(
                 Intent.createChooser(shareIntent, "هاوبەشکردنی کلیپی ${clip.clipIndex}")
             )
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed sharing clip", e)
-            _uiState.update { it.copy(errorMessageKu = "نەتوانرا کلیپەکە هاوبەش بکرێت.") }
+        } catch (t: Throwable) {
+            Log.e(TAG, "Failed sharing clip ${clip.clipIndex}", t)
+            _uiState.update {
+                it.copy(errorMessageKu = t.localizedMessage ?: "نەتوانرا کلیپەکە هاوبەش بکرێت.")
+            }
         }
     }
 }
