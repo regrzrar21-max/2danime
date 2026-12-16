@@ -1,0 +1,32 @@
+<resources>
+    <string name="app_name">KurdiMotion 2D Studio</string>
+    <string name="studio_subtitle">ستۆدیۆی ئەنیمەیشنی ٢ ڕەهەندی بە زیرەکی دەستکرد</string>
+    <string name="nav_studio">ستۆدیۆ</string>
+    <string name="nav_player">پەخش و کلیپەکان</string>
+
+    <string name="upload_section_title">١. وێنەی بنەڕەتی هەڵبژێرە</string>
+    <string name="upload_image_cta">هەڵبژاردنی وێنە لە گالەری</string>
+    <string name="replace_image_cta">گۆڕینی وێنە</string>
+    <string name="upload_hint">وێنەی کارەکتەر یان دیمەنەکە باربکە بۆ دەستپێکردنی جووڵەی ٢ ڕەهەندی</string>
+
+    <string name="prompt_section_title">٢. وەسفی جووڵە بە کوردی (سۆرانی)</string>
+    <string name="prompt_placeholder">نموونە: کارەکتەرەکە بە هێمنی لە دارستانێکی پڕ لە گەڵای زێڕین دەڕوات، با قژ و جلەکانی دەجووڵێنێت و کامێرا بە نەرمی لەگەڵیدا دەڕوات...</string>
+    <string name="enhance_prompt_btn">باشترکردن و وەرگێڕان بە Gemini</string>
+    <string name="enhancing_prompt_label">باشترکردنی دەق بۆ ئەنیمەیشنی ٢ ڕەهەندی...</string>
+    <string name="enhanced_english_label">دەقی باشترکراو بۆ Veo 3.1 (ئینگلیزی):</string>
+
+    <string name="style_section_title">٣. شێوازی ئەنیمەیشنی ٢ ڕەهەندی</string>
+    <string name="model_section_title">٤. مۆدێلی دروستکردنی ڤیدیۆ</string>
+    <string name="duration_section_title">٥. ماوەی ڤیدیۆ و ڕێژەی شاشە</string>
+
+    <string name="generate_cta">دروستکردنی ئەنیمەیشنی ٢ ڕەهەندی</string>
+    <string name="cancel_generation_cta">وەستاندنی پڕۆسە</string>
+
+    <string name="playback_empty_title">هێشتا هیچ کلیپێک دروست نەکراوە</string>
+    <string name="playback_empty_desc">لە بەشی ستۆدیۆ وێنەیەک هەڵبژێرە و جووڵەکە بە کوردی بنووسە بۆ دروستکردنی ئەنیمەیشنێکی بەردەوامی ٣٠+ چرکەیی.</string>
+    <string name="play_all_sequence">پەخشکردنی هەموو کلیپەکان بەدوای یەکدا</string>
+    <string name="download_mp4">داگرتنی MP4</string>
+    <string name="share_mp4">هاوبەشکردن</string>
+    <string name="clip_label">کلیپی %1$d</string>
+    <string name="saved_to_gallery">کلیپی %1$d لە گالەری (Movies/KurdiMotion) پاشەکەوت کرا</string>
+</resources>

@@ -1,0 +1,6 @@
+{
+  "name": "KurdiMotion 2D Studio",
+  "description": "Sorani Kurdish (RTL) 2D animation studio turning uploaded images into continuous 30-60+ second 2D animated videos using Gemini prompt enhancement and Veo 3.1.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
