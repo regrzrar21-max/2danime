@@ -5,6 +5,7 @@ import android.content.Intent
 import android.util.Log
 import com.example.BuildConfig
 import com.google.firebase.FirebaseApp
+import com.google.firebase.FirebaseOptions
 import com.google.firebase.appcheck.FirebaseAppCheck
 import com.google.firebase.appcheck.debug.DebugAppCheckProviderFactory
 import com.google.firebase.appcheck.recaptcha.RecaptchaAppCheckProviderFactory
@@ -16,18 +17,35 @@ private const val DEBUG_STORE_PREFIX = "com.google.firebase.appcheck.debug.store
 private const val DEBUG_SECRET_KEY = "com.google.firebase.appcheck.debug.secret"
 private const val RECAPTCHA_SITE_KEY_RES = "recaptcha_site_key"
 
+private fun ensureDefaultFirebaseApp(context: Context): FirebaseApp? {
+    val existingApps = FirebaseApp.getApps(context)
+    if (existingApps.isNotEmpty()) {
+        return FirebaseApp.getInstance()
+    }
+
+    FirebaseApp.initializeApp(context)?.let { return it }
+
+    return try {
+        val fallbackOptions = FirebaseOptions.Builder()
+            .setApplicationId("1:000000000000:android:0000000000000000")
+            .setProjectId("local-fallback-project")
+            .build()
+        FirebaseApp.initializeApp(context, fallbackOptions)
+    } catch (t: Throwable) {
+        Log.e(TAG, "Failed to create fallback FirebaseApp", t)
+        null
+    }
+}
+
 fun configureAppCheck(context: Context, intent: Intent?) {
     try {
         val appContext = context.applicationContext ?: context
-        if (FirebaseApp.getApps(appContext).isEmpty()) {
-            val initializedApp = FirebaseApp.initializeApp(appContext)
-            if (initializedApp == null) {
-                Log.w(TAG, "FirebaseApp not initialized (missing google-services.json); skipping AppCheck")
-                return
-            }
+        val app = ensureDefaultFirebaseApp(appContext)
+        if (app == null) {
+            Log.w(TAG, "FirebaseApp unavailable; skipping AppCheck")
+            return
         }
 
-        val app = FirebaseApp.getInstance()
         val appCheck = FirebaseAppCheck.getInstance(app)
 
         if (BuildConfig.DEBUG) {
