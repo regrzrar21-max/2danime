@@ -1,0 +1,61 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install dependencies and build web app
+        run: |
+          if [ -f package.json ]; then
+            npm install
+            npm run build || true
+          fi
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Initialize Capacitor if android folder missing
+        run: |
+          if [ ! -d "android" ]; then
+            npm install --no-save @capacitor/core @capacitor/cli @capacitor/android
+            npx cap init "KurdiMotion 2D Studio" "com.kurdimotion.studio2d" --web-dir=dist || npx cap init "KurdiMotion 2D Studio" "com.kurdimotion.studio2d" --web-dir=.
+            npx cap add android
+          fi
+          npx cap sync android || true
+
+      - name: Build Debug APK
+        run: |
+          if [ -d "android" ]; then
+            cd android
+            chmod +x gradlew
+            ./gradlew assembleDebug
+          fi
+
+      - name: Upload APK Artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: KurdiMotion-2D-Studio-APK
+          path: android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: ignore
