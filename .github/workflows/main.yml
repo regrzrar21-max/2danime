@@ -14,33 +14,6 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-
-      - name: Prepare web project
-        run: |
-          if [ ! -f package.json ]; then
-            npm init -y
-          fi
-          npm install || true
-          npm run build || true
-          mkdir -p www
-          if [ -d "dist" ] && [ "$(ls -A dist 2>/dev/null)" ]; then
-            cp -r dist/. www/
-          elif [ -d "build" ] && [ "$(ls -A build 2>/dev/null)" ]; then
-            cp -r build/. www/
-          else
-            cp -r index.html www/ 2>/dev/null || true
-            cp -r src www/ 2>/dev/null || true
-            cp -r public www/ 2>/dev/null || true
-            cp -r assets www/ 2>/dev/null || true
-          fi
-          if [ ! -f "www/index.html" ]; then
-            printf '<!DOCTYPE html><html lang="ku" dir="rtl"><head><meta charset="UTF-8"><title>KurdiMotion 2D Studio</title></head><body><h3>KurdiMotion 2D Studio</h3></body></html>\n' > www/index.html
-          fi
-
       - name: Setup Java 21
         uses: actions/setup-java@v4
         with:
@@ -62,22 +35,10 @@ jobs:
           echo "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
           echo "$ANDROID_SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
           yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_SDK_ROOT" --licenses >/dev/null || true
-          "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_SDK_ROOT" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
-
-      - name: Setup Capacitor and Android project
-        run: |
-          npm install --no-save @capacitor/core @capacitor/cli @capacitor/android
-          if [ ! -f "capacitor.config.json" ] && [ ! -f "capacitor.config.ts" ]; then
-            npx cap init "KurdiMotion 2D Studio" "com.kurdimotion.studio2d" --web-dir="www"
-          fi
-          if [ ! -d "android" ]; then
-            npx cap add android
-          fi
-          npx cap sync android
+          "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_SDK_ROOT" "platform-tools" "platforms;android-34" "platforms;android-35" "build-tools;34.0.0" "build-tools;35.0.0"
 
       - name: Build Debug APK
         run: |
-          cd android
           chmod +x gradlew
           ./gradlew assembleDebug
 
@@ -86,4 +47,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: KurdiMotion-2D-Studio-APK
-          path: android/app/build/outputs/apk/debug/*.apk
+          path: app/build/outputs/apk/debug/*.apk
