@@ -26,6 +26,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.json.JSONObject
+import kotlin.math.maxOf
 
 private const val TAG = "GeminiPromptEnhancer"
 private const val PRIMARY_TIMEOUT_MS = 25_000L
@@ -85,6 +86,19 @@ class GeminiPromptEnhancer {
         )
     }
 
+    private fun isInvalidApiKeyError(t: Throwable): Boolean {
+        val text = buildString {
+            append(t.message.orEmpty())
+            append(" ")
+            append(t::class.simpleName.orEmpty())
+            append(" ")
+            append(t.cause?.message.orEmpty())
+        }
+        return text.contains("API key", ignoreCase = true) ||
+            text.contains("InvalidAPIKey", ignoreCase = true) ||
+            text.contains("API_KEY_INVALID", ignoreCase = true)
+    }
+
     private fun isTransientAiFailure(e: Exception): Boolean {
         if (e is RequestTimeoutException || e is QuotaExceededException) {
             return true
@@ -103,20 +117,35 @@ class GeminiPromptEnhancer {
     private suspend fun <T> runWithFallback(
         block: suspend (GenerativeModel) -> T
     ): T {
-        try {
-            return withTimeout(PRIMARY_TIMEOUT_MS) { block(primaryModel) }
+        return try {
+            withTimeout(PRIMARY_TIMEOUT_MS) { block(primaryModel) }
         } catch (e: TimeoutCancellationException) {
             currentCoroutineContext().ensureActive()
             Log.w(TAG, "Primary model timed out after ${PRIMARY_TIMEOUT_MS}ms; falling back", e)
+            withTimeout(FALLBACK_TIMEOUT_MS) { block(fallbackModel) }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            if (isInvalidApiKeyError(e)) {
+                throw IllegalStateException(
+                    "کلیلی APIی ڕاستەقینە دیاری نەکراوە یان نادروستە. تکایە کلیلێکی دروستی API دابنێ."
+                )
+            }
             if (!isTransientAiFailure(e)) {
                 throw e
             }
             Log.w(TAG, "Primary model hit transient error; falling back", e)
+            try {
+                withTimeout(FALLBACK_TIMEOUT_MS) { block(fallbackModel) }
+            } catch (fallbackError: Exception) {
+                if (isInvalidApiKeyError(fallbackError)) {
+                    throw IllegalStateException(
+                        "کلیلی APIی ڕاستەقینە دیاری نەکراوە یان نادروستە. تکایە کلیلێکی دروستی API دابنێ."
+                    )
+                }
+                throw fallbackError
+            }
         }
-        return withTimeout(FALLBACK_TIMEOUT_MS) { block(fallbackModel) }
     }
 
     suspend fun enhanceFor2dAnimation(
@@ -169,7 +198,7 @@ class GeminiPromptEnhancer {
         }
 
         if (jsonText.isBlank()) {
-            throw IllegalStateException("مۆدێلی Gemini هیچ ئەنجامێکی نەگەڕاندەوە.")
+            throw IllegalStateException("هیچ ئەنجامێکی نەگەڕاندەوە مۆدێلی Gemini.")
         }
 
         val json = JSONObject(jsonText)
@@ -187,7 +216,7 @@ class GeminiPromptEnhancer {
 
         val normalizedBeats = (0 until clipCount).map { idx ->
             rawBeats.getOrElse(idx) {
-                "$enhancedEnglish — Continuation segment ${idx + 1} of $clipCount, smooth 2D animation continuation from previous frame."
+                "$enhancedEnglish - Continuation segment ${idx + 1} of $clipCount, smooth 2D animation continuation from previous frame."
             }
         }
 
