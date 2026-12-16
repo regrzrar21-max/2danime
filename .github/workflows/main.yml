@@ -17,40 +17,52 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
 
-      - name: Install dependencies and build web app
+      - name: Prepare web project
         run: |
           if [ -f package.json ]; then
             npm install
             npm run build || true
+          else
+            mkdir -p www
+            cp -r . www/ 2>/dev/null || true
           fi
 
-      - name: Setup Java 17
+      - name: Setup Java 21
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '17'
+          java-version: '21'
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Initialize Capacitor if android folder missing
+      - name: Setup Capacitor and Android project
         run: |
+          npm install --no-save @capacitor/core @capacitor/cli @capacitor/android
+          if [ -d "dist" ]; then
+            WEB_DIR="dist"
+          elif [ -d "build" ]; then
+            WEB_DIR="build"
+          elif [ -d "www" ]; then
+            WEB_DIR="www"
+          else
+            WEB_DIR="."
+          fi
+          if [ ! -f "capacitor.config.json" ] && [ ! -f "capacitor.config.ts" ]; then
+            npx cap init "KurdiMotion 2D Studio" "com.kurdimotion.studio2d" --web-dir="$WEB_DIR"
+          fi
           if [ ! -d "android" ]; then
-            npm install --no-save @capacitor/core @capacitor/cli @capacitor/android
-            npx cap init "KurdiMotion 2D Studio" "com.kurdimotion.studio2d" --web-dir=dist || npx cap init "KurdiMotion 2D Studio" "com.kurdimotion.studio2d" --web-dir=.
             npx cap add android
           fi
-          npx cap sync android || true
+          npx cap sync android
 
       - name: Build Debug APK
         run: |
-          if [ -d "android" ]; then
-            cd android
-            chmod +x gradlew
-            ./gradlew assembleDebug
-          fi
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
 
       - name: Upload APK Artifact
         if: success()
@@ -58,4 +70,3 @@ jobs:
         with:
           name: KurdiMotion-2D-Studio-APK
           path: android/app/build/outputs/apk/debug/*.apk
-          if-no-files-found: ignore
