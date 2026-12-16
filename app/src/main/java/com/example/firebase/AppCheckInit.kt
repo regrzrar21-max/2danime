@@ -43,6 +43,8 @@ fun configureAppCheck(context: Context, intent: Intent?) {
             FirebaseAppCheck.getInstance().installAppCheckProviderFactory(
     DebugAppCheckProviderFactory.getInstance()
 )
+Log.d(TAG, "DebugAppCheckProviderFactory installed")
+
 
             )
             Log.d(TAG, "DebugAppCheckProviderFactory installed.")
