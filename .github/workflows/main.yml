@@ -19,14 +19,51 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Prepare web project
+      - name: Prepare web project and package.json
         run: |
-          if [ -f package.json ]; then
+          if [ ! -f package.json ]; then
+            npm init -y
+          fi
+
+          if grep -q '"build"' package.json; then
             npm install
             npm run build || true
           else
-            mkdir -p www
-            cp -r . www/ 2>/dev/null || true
+            npm install --no-save
+          fi
+
+          mkdir -p www
+          if [ -d "dist" ] && [ "$(ls -A dist 2>/dev/null)" ]; then
+            cp -r dist/* www/ 2>/dev/null || true
+          elif [ -d "build" ] && [ "$(ls -A build 2>/dev/null)" ]; then
+            cp -r build/* www/ 2>/dev/null || true
+          else
+            for item in *; do
+              case "$item" in
+                www|node_modules|android|.git|.github|package.json|package-lock.json|capacitor.config.*|*.yml)
+                  ;;
+                *)
+                  cp -r "$item" www/ 2>/dev/null || true
+                  ;;
+              esac
+            done
+          fi
+
+          if [ ! -f "www/index.html" ]; then
+            cat << 'EOF' > www/index.html
+<!DOCTYPE html>
+<html lang="ku" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KurdiMotion 2D Studio</title>
+</head>
+<body>
+  <h3>KurdiMotion 2D Studio</h3>
+  <p>پڕۆژەی وێب بە سەرکەوتوویی بارکرا.</p>
+</body>
+</html>
+EOF
           fi
 
       - name: Setup Java 21
@@ -56,17 +93,8 @@ jobs:
       - name: Setup Capacitor and Android project
         run: |
           npm install --no-save @capacitor/core @capacitor/cli @capacitor/android
-          if [ -d "dist" ]; then
-            WEB_DIR="dist"
-          elif [ -d "build" ]; then
-            WEB_DIR="build"
-          elif [ -d "www" ]; then
-            WEB_DIR="www"
-          else
-            WEB_DIR="."
-          fi
           if [ ! -f "capacitor.config.json" ] && [ ! -f "capacitor.config.ts" ]; then
-            npx cap init "KurdiMotion 2D Studio" "com.kurdimotion.studio2d" --web-dir="$WEB_DIR"
+            npx cap init "KurdiMotion 2D Studio" "com.kurdimotion.studio2d" --web-dir="www"
           fi
           if [ ! -d "android" ]; then
             npx cap add android
