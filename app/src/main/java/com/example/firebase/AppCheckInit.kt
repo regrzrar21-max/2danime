@@ -29,6 +29,7 @@ private fun ensureDefaultFirebaseApp(context: Context): FirebaseApp? {
         val fallbackOptions = FirebaseOptions.Builder()
             .setApplicationId("1:000000000000:android:0000000000000000")
             .setProjectId("local-fallback-project")
+            .setApiKey("AIzaSyDummyKeyForFallbackOnly000000000")
             .build()
         FirebaseApp.initializeApp(context, fallbackOptions)
     } catch (t: Throwable) {
