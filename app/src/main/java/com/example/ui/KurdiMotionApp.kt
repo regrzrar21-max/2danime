@@ -45,7 +45,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -57,18 +56,25 @@ import com.aistudio.kurdimotion.kxrpvz.model.DurationPreset
 import com.aistudio.kurdimotion.kxrpvz.model.StudioTab
 import com.aistudio.kurdimotion.kxrpvz.model.StudioUiState
 import com.aistudio.kurdimotion.kxrpvz.model.VeoModelOption
+import com.aistudio.kurdimotion.kxrpvz.ui.components.GenerateActionButton
+import com.aistudio.kurdimotion.kxrpvz.ui.components.ImageUploadCard
+import com.aistudio.kurdimotion.kxrpvz.ui.components.KurdishPromptCard
+import com.aistudio.kurdimotion.kxrpvz.ui.components.ModelAndFormatSection
+import com.aistudio.kurdimotion.kxrpvz.ui.components.StudioHeroBanner
+import com.aistudio.kurdimotion.kxrpvz.ui.components.StyleSelectorSection
+import com.aistudio.kurdimotion.kxrpvz.ui.components.VideoPlaybackPanel
+import com.aistudio.kurdimotion.kxrpvz.ui.theme.CelAmberPrimary
+import com.aistudio.kurdimotion.kxrpvz.ui.theme.CelTealTertiary
+import com.aistudio.kurdimotion.kxrpvz.ui.theme.StudioDeepBg
+import com.aistudio.kurdimotion.kxrpvz.ui.theme.StudioErrorContainer
+import com.aistudio.kurdimotion.kxrpvz.ui.theme.StudioErrorRed
+import com.aistudio.kurdimotion.kxrpvz.ui.theme.StudioSurface
 import com.aistudio.kurdimotion.kxrpvz.viewmodel.StudioViewModel
-
-private val StudioDeepBg = Color(0xFF090C14)
-private val StudioSurface = Color(0xFF131824)
-private val CelAmberPrimary = Color(0xFFF2B632)
-private val CelTealTertiary = Color(0xFF22B8A6)
-private val StudioErrorRed = Color(0xFFEF5350)
-private val StudioErrorContainer = Color(0xFF2E1518)
 
 @Composable
 fun KurdiMotionApp(
-    studioViewModel: StudioViewModel = viewModel()
+    studioViewModel: StudioViewModel = viewModel(),
+    modifier: Modifier = Modifier
 ) {
     val state by studioViewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -92,7 +98,7 @@ fun KurdiMotionApp(
         studioViewModel.selectTab(StudioTab.CREATE)
     }
 
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val isExpandedLayout = maxWidth >= 840.dp
 
         if (isExpandedLayout) {
@@ -192,8 +198,17 @@ fun KurdiMotionApp(
                                 .verticalScroll(rememberScrollState()),
                             verticalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
-                            StudioScreen(
-                                viewModel = studioViewModel
+                            VideoPlaybackPanel(
+                                pipelineStage = state.pipelineStage,
+                                generatedClips = state.generatedClips,
+                                activeClipIndex = state.activePlaybackClipIndex,
+                                playSequentially = state.playSequentially,
+                                aspectRatio = state.selectedAspectRatio,
+                                onSelectClip = studioViewModel::selectPlaybackClip,
+                                onToggleSequential = studioViewModel::toggleSequentialMode,
+                                onDownloadClip = { clip -> studioViewModel.downloadClipToGallery(context, clip) },
+                                onShareClip = { clip -> studioViewModel.shareClip(context, clip) },
+                                onCancelGeneration = studioViewModel::cancelGeneration
                             )
                         }
                     }
@@ -290,7 +305,18 @@ fun KurdiMotionApp(
                             }
 
                             StudioTab.PLAYBACK -> {
-                                StudioScreen(viewModel = studioViewModel)
+                                VideoPlaybackPanel(
+                                    pipelineStage = state.pipelineStage,
+                                    generatedClips = state.generatedClips,
+                                    activeClipIndex = state.activePlaybackClipIndex,
+                                    playSequentially = state.playSequentially,
+                                    aspectRatio = state.selectedAspectRatio,
+                                    onSelectClip = studioViewModel::selectPlaybackClip,
+                                    onToggleSequential = studioViewModel::toggleSequentialMode,
+                                    onDownloadClip = { clip -> studioViewModel.downloadClipToGallery(context, clip) },
+                                    onShareClip = { clip -> studioViewModel.shareClip(context, clip) },
+                                    onCancelGeneration = studioViewModel::cancelGeneration
+                                )
                             }
                         }
                     }
@@ -315,9 +341,48 @@ private fun StudioConfigColumn(
     onGenerateClick: () -> Unit,
     onCancelClick: () -> Unit
 ) {
-    // ئەگەر کۆمپۆنێنتەکانی components/ چاک بکرێنەوە و بخرێنە سەر com.aistudio.kurdimotion.kxrpvz.ui.components
-    // لێرەدا دەتوانیت بە شێوەی سەربەخۆ و بێ پێویستی بە فایلە کۆنەکان کار بکەیت
-    Spacer(Modifier.height(4.dp))
+    StudioHeroBanner(hasVeoApiKey = hasVeoApiKey)
+
+    ImageUploadCard(
+        selectedImageUri = state.selectedImageUri,
+        onPickImageClick = onPickImage
+    )
+
+    KurdishPromptCard(
+        kurdishPrompt = state.kurdishPrompt,
+        onKurdishPromptChanged = onKurdishPromptChanged,
+        isEnhancing = state.isEnhancingOnly,
+        streamingPreview = state.streamingPromptPreview,
+        enhancedPlan = state.enhancedPlan,
+        editableEnglishPrompt = state.editableEnglishPrompt,
+        onEditableEnglishPromptChanged = onEditableEnglishPromptChanged,
+        onEnhanceClick = onEnhanceClick,
+        hasImage = state.selectedImageUri != null
+    )
+
+    StyleSelectorSection(
+        selectedStyle = state.selectedStyle,
+        onStyleSelected = onStyleSelected
+    )
+
+    ModelAndFormatSection(
+        selectedModel = state.selectedModel,
+        onModelSelected = onModelSelected,
+        selectedDuration = state.selectedDuration,
+        onDurationSelected = onDurationSelected,
+        selectedAspectRatio = state.selectedAspectRatio,
+        onAspectRatioSelected = onAspectRatioSelected
+    )
+
+    GenerateActionButton(
+        isBusy = state.isBusy,
+        hasImage = state.selectedImageUri != null,
+        duration = state.selectedDuration,
+        onGenerateClick = onGenerateClick,
+        onCancelClick = onCancelClick
+    )
+
+    Spacer(Modifier.height(12.dp))
 }
 
 @Composable
