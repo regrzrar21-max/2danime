@@ -1,4 +1,4 @@
-package com.example.viewmodel
+package com.aistudio.kurdimotion.kxrpvz.viewmodel
 
 import android.content.Context
 import android.content.Intent
@@ -7,17 +7,17 @@ import android.util.Log
 import androidx.core.content.FileProvider
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.data.GeminiPromptEnhancer
-import com.example.data.VeoPipelineException
-import com.example.data.VeoVideoPipelineRepository
-import com.example.model.AnimationStylePreset
-import com.example.model.AspectRatioOption
-import com.example.model.DurationPreset
-import com.example.model.GeneratedClip
-import com.example.model.PipelineStage
-import com.example.model.StudioTab
-import com.example.model.StudioUiState
-import com.example.model.VeoModelOption
+import com.aistudio.kurdimotion.kxrpvz.data.GeminiPromptEnhancer
+import com.aistudio.kurdimotion.kxrpvz.data.VeoPipelineException
+import com.aistudio.kurdimotion.kxrpvz.data.VeoVideoPipelineRepository
+import com.aistudio.kurdimotion.kxrpvz.model.AnimationStylePreset
+import com.aistudio.kurdimotion.kxrpvz.model.AspectRatioOption
+import com.aistudio.kurdimotion.kxrpvz.model.DurationPreset
+import com.aistudio.kurdimotion.kxrpvz.model.GeneratedClip
+import com.aistudio.kurdimotion.kxrpvz.model.PipelineStage
+import com.aistudio.kurdimotion.kxrpvz.model.StudioTab
+import com.aistudio.kurdimotion.kxrpvz.model.StudioUiState
+import com.aistudio.kurdimotion.kxrpvz.model.VeoModelOption
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.TimeoutCancellationException
@@ -50,14 +50,18 @@ class StudioViewModel(
         _uiState.update {
             it.copy(
                 selectedImageUri = uri,
-                enhancedPlan = null
+                enhancedPlan = null,
+                errorMessageKu = null
             )
         }
     }
 
     fun onKurdishPromptChanged(text: String) {
         _uiState.update {
-            it.copy(kurdishPrompt = text)
+            it.copy(
+                kurdishPrompt = text,
+                errorMessageKu = null
+            )
         }
     }
 
@@ -98,6 +102,7 @@ class StudioViewModel(
     fun clearError() {
         _uiState.update {
             it.copy(
+                errorMessageKu = null,
                 pipelineStage = if (it.pipelineStage is PipelineStage.Error) PipelineStage.Idle else it.pipelineStage
             )
         }
@@ -126,12 +131,7 @@ class StudioViewModel(
         val imageUri = state.selectedImageUri
         if (imageUri == null) {
             _uiState.update {
-                it.copy(
-                    pipelineStage = PipelineStage.Error(
-                        "تکایە سەرەتا وێنەیەک هەڵبژێرە بۆ ئەوەی Gemini شیکاری بکات.",
-                        null
-                    )
-                )
+                it.copy(errorMessageKu = "تکایە سەرەتا وێنەیەک هەڵبژێرە بۆ ئەوەی Gemini شیکاری بکات.")
             }
             return
         }
@@ -142,6 +142,7 @@ class StudioViewModel(
                 it.copy(
                     isEnhancingOnly = true,
                     streamingPromptPreview = "",
+                    errorMessageKu = null,
                     statusBannerKu = null
                 )
             }
@@ -175,12 +176,11 @@ class StudioViewModel(
                 throw e
             } catch (e: TimeoutCancellationException) {
                 Log.e(TAG, "Prompt enhancement timed out", e)
-                val msg = "کاتی وەڵامدانەوەی Gemini تەواو بوو. تکایە دووبارە هەوڵ بدەرەوە."
                 _uiState.update {
                     it.copy(
                         isEnhancingOnly = false,
                         streamingPromptPreview = "",
-                        pipelineStage = PipelineStage.Error(msg, null)
+                        errorMessageKu = "کاتی وەڵامدانەوەی Gemini تەواو بوو. تکایە دووبارە هەوڵ بدەرەوە."
                     )
                 }
             } catch (t: Throwable) {
@@ -193,7 +193,7 @@ class StudioViewModel(
                     it.copy(
                         isEnhancingOnly = false,
                         streamingPromptPreview = "",
-                        pipelineStage = PipelineStage.Error(msg, null)
+                        errorMessageKu = msg
                     )
                 }
             }
@@ -205,12 +205,7 @@ class StudioViewModel(
         val imageUri = state.selectedImageUri
         if (imageUri == null) {
             _uiState.update {
-                it.copy(
-                    pipelineStage = PipelineStage.Error(
-                        "تکایە سەرەتا وێنەیەک باربکە بۆ دەستپێکردنی ئەنیمەیشن.",
-                        null
-                    )
-                )
+                it.copy(errorMessageKu = "تکایە سەرەتا وێنەیەک باربکە بۆ دەستپێکردنی ئەنیمەیشن.")
             }
             return
         }
@@ -226,6 +221,7 @@ class StudioViewModel(
                     pipelineStage = PipelineStage.EnhancingPrompt,
                     generatedClips = emptyList(),
                     activePlaybackClipIndex = 0,
+                    errorMessageKu = null,
                     statusBannerKu = null
                 )
             }
@@ -367,7 +363,8 @@ class StudioViewModel(
                 _uiState.update {
                     it.copy(
                         streamingPromptPreview = "",
-                        pipelineStage = PipelineStage.Error(msg, null)
+                        pipelineStage = PipelineStage.Error(msg, null),
+                        errorMessageKu = msg
                     )
                 }
             } catch (e: VeoPipelineException) {
@@ -375,7 +372,8 @@ class StudioViewModel(
                 _uiState.update {
                     it.copy(
                         streamingPromptPreview = "",
-                        pipelineStage = PipelineStage.Error(e.userMessageKu, null)
+                        pipelineStage = PipelineStage.Error(e.userMessageKu, null),
+                        errorMessageKu = e.userMessageKu
                     )
                 }
             } catch (t: Throwable) {
@@ -387,7 +385,8 @@ class StudioViewModel(
                 _uiState.update {
                     it.copy(
                         streamingPromptPreview = "",
-                        pipelineStage = PipelineStage.Error(msg, null)
+                        pipelineStage = PipelineStage.Error(msg, null),
+                        errorMessageKu = msg
                     )
                 }
             }
@@ -432,10 +431,7 @@ class StudioViewModel(
                 Log.e(TAG, "Failed saving clip ${clip.clipIndex}", t)
                 _uiState.update {
                     it.copy(
-                        pipelineStage = PipelineStage.Error(
-                            t.localizedMessage ?: "نەتوانرا کلیپەکە دابگیرێت.",
-                            null
-                        )
+                        errorMessageKu = t.localizedMessage ?: "نەتوانرا کلیپەکە دابگیرێت."
                     )
                 }
             }
@@ -446,11 +442,7 @@ class StudioViewModel(
         try {
             val file = File(clip.videoFilePath)
             if (!file.exists()) {
-                _uiState.update {
-                    it.copy(
-                        pipelineStage = PipelineStage.Error("فایلی ڤیدیۆ نەدۆزرایەوە.", null)
-                    )
-                }
+                _uiState.update { it.copy(errorMessageKu = "فایلی ڤیدیۆ نەدۆزرایەوە.") }
                 return
             }
             val uri = FileProvider.getUriForFile(
@@ -469,12 +461,7 @@ class StudioViewModel(
         } catch (t: Throwable) {
             Log.e(TAG, "Failed sharing clip ${clip.clipIndex}", t)
             _uiState.update {
-                it.copy(
-                    pipelineStage = PipelineStage.Error(
-                        t.localizedMessage ?: "نەتوانرا کلیپەکە هاوبەش بکرێت.",
-                        null
-                    )
-                )
+                it.copy(errorMessageKu = t.localizedMessage ?: "نەتوانرا کلیپەکە هاوبەش بکرێت.")
             }
         }
     }
