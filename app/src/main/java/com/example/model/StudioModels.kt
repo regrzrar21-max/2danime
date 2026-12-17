@@ -1,468 +1,146 @@
-package com.example.viewmodel
+package com.example.model
 
-import android.content.Context
-import android.content.Intent
 import android.net.Uri
-import android.util.Log
-import androidx.core.content.FileProvider
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
-import com.example.data.GeminiPromptEnhancer
-import com.example.data.VeoPipelineException
-import com.example.data.VeoVideoPipelineRepository
-import com.example.model.AnimationStylePreset
-import com.example.model.AspectRatioOption
-import com.example.model.DurationPreset
-import com.example.model.GeneratedClip
-import com.example.model.PipelineStage
-import com.example.model.StudioTab
-import com.example.model.StudioUiState
-import com.example.model.VeoModelOption
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.TimeoutCancellationException
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
-import java.io.File
 
-private const val TAG = "StudioViewModel"
+enum class StudioTab(val titleKu: String) {
+    CREATE("دروستکردن"),
+    PLAYBACK("بینین و پەخش")
+}
 
-class StudioViewModel(
-    private val promptEnhancer: GeminiPromptEnhancer = GeminiPromptEnhancer(),
-    private val veoRepository: VeoVideoPipelineRepository = VeoVideoPipelineRepository()
-) : ViewModel() {
+enum class AnimationStylePreset(
+    val titleKu: String,
+    val titleEn: String,
+    val subtitleKu: String,
+    val promptArtDirection: String
+) {
+    KURDISH_STORYBOOK(
+        titleKu = "چیرۆکی کوردی ٢D",
+        titleEn = "Kurdish 2D Storybook",
+        subtitleKu = "هێڵی ڕوون و ڕەنگی گەرم بە شێوازی چیرۆکی کوردی",
+        promptArtDirection = "2D hand-drawn Kurdish storybook illustration style, clean ink outlines, warm earthy tones, cel shading, expressive 2D character motion"
+    ),
+    CLASSIC_ANIME_2D(
+        titleKu = "ئەنیمێی کلاسیکی ٢D",
+        titleEn = "Classic 2D Anime",
+        subtitleKu = "جوڵەی نەرمی ئەنیمێ و سێبەری تەختی ٢ ڕەهەندی",
+        promptArtDirection = "Classic 2D cel-shaded anime art style, crisp lineart, hand-painted background, fluid 2D keyframe animation"
+    ),
+    INK_WATERCOLOR_2D(
+        titleKu = "قەڵەم و ئاوارەنگی ٢D",
+        titleEn = "2D Ink & Watercolor",
+        subtitleKu = "هێڵی حبر لەگەڵ ڕەنگی ئاویی ناسک و هونەری",
+        promptArtDirection = "2D ink and watercolor wash animation style, delicate linework, textured 2D background, gentle hand-drawn movement"
+    ),
+    COMIC_CEL_2D(
+        titleKu = "کۆمیک و سێبەری تەخت",
+        titleEn = "2D Comic Cel",
+        subtitleKu = "کۆنتراستی دیار و شێوازی کۆمیکی ٢ ڕەهەندی",
+        promptArtDirection = "Bold 2D comic book and cel animation style, strong ink contours, flat vibrant colors, dynamic 2D poses"
+    )
+}
 
-    private val _uiState = MutableStateFlow(StudioUiState())
-    val uiState: StateFlow<StudioUiState> = _uiState.asStateFlow()
+enum class VeoModelOption(
+    val titleKu: String,
+    val modelId: String,
+    val descriptionKu: String
+) {
+    VEO_FAST(
+        titleKu = "Veo خێرا",
+        modelId = "veo-3.0-fast-generate-001",
+        descriptionKu = "خێراتر بۆ دروستکردنی کلیپە یەک لە دوای یەکەکان"
+    ),
+    VEO_STANDARD(
+        titleKu = "Veo کوالێتی بەرز",
+        modelId = "veo-3.0-generate-001",
+        descriptionKu = "وردەکاری زیاتر بۆ دیمەنە ٢ ڕەهەندییەکان"
+    )
+}
 
-    private var activePipelineJob: Job? = null
+enum class DurationPreset(
+    val labelKu: String,
+    val clipCount: Int,
+    val clipDurationSeconds: Int,
+    val totalGeneratedSeconds: Int
+) {
+    SHORT_8S("٨ چرکە (١ کلیپ)", clipCount = 1, clipDurationSeconds = 8, totalGeneratedSeconds = 8),
+    MEDIUM_16S("١٦ چرکە (٢ کلیپ)", clipCount = 2, clipDurationSeconds = 8, totalGeneratedSeconds = 16),
+    LONG_24S("٢٤ چرکە (٣ کلیپ)", clipCount = 3, clipDurationSeconds = 8, totalGeneratedSeconds = 24)
+}
 
-    fun hasVeoApiKey(): Boolean = veoRepository.hasConfiguredApiKey()
+enum class AspectRatioOption(
+    val label: String,
+    val ratioValue: String
+) {
+    PORTRAIT_9_16("9:16 (تیکتۆک / ڕیلز)", "9:16"),
+    LANDSCAPE_16_9("16:9 (یوتیوب / ئاسۆیی)", "16:9"),
+    SQUARE_1_1("1:1 (چوارگۆشە)", "1:1")
+}
 
-    fun selectTab(tab: StudioTab) {
-        _uiState.update { it.copy(activeTab = tab) }
-    }
+data class EnhancedPromptPlan(
+    val enhancedEnglishPrompt: String,
+    val kurdishSummary: String,
+    val clipBeats: List<String>
+)
 
-    fun onImageSelected(uri: Uri?) {
-        _uiState.update {
-            it.copy(
-                selectedImageUri = uri,
-                enhancedPlan = null,
-                errorMessageKu = null
-            )
-        }
-    }
+data class GeneratedClip(
+    val clipIndex: Int,
+    val totalClips: Int,
+    val videoFilePath: String,
+    val durationSeconds: Int,
+    val startFramePath: String,
+    val lastFramePath: String?,
+    val promptUsed: String,
+    val modelUsed: String,
+    val savedToGalleryUri: String? = null
+)
 
-    fun onKurdishPromptChanged(text: String) {
-        _uiState.update {
-            it.copy(
-                kurdishPrompt = text,
-                errorMessageKu = null
-            )
-        }
-    }
+sealed interface PipelineStage {
+    data object Idle : PipelineStage
+    data object EnhancingPrompt : PipelineStage
+    data class GeneratingClip(
+        val clipIndex: Int,
+        val totalClips: Int,
+        val pollAttempt: Int,
+        val elapsedSeconds: Int
+    ) : PipelineStage
 
-    fun onEditableEnglishPromptChanged(text: String) {
-        _uiState.update { it.copy(editableEnglishPrompt = text) }
-    }
+    data class ExtractingLastFrame(
+        val clipIndex: Int,
+        val totalClips: Int
+    ) : PipelineStage
 
-    fun onStyleSelected(style: AnimationStylePreset) {
-        _uiState.update {
-            it.copy(
-                selectedStyle = style,
-                enhancedPlan = null
-            )
-        }
-    }
+    data class Completed(
+        val totalClips: Int,
+        val totalSeconds: Int
+    ) : PipelineStage
 
-    fun onModelSelected(model: VeoModelOption) {
-        _uiState.update { it.copy(selectedModel = model) }
-    }
+    data class Error(
+        val messageKu: String,
+        val technicalDetail: String? = null
+    ) : PipelineStage
+}
 
-    fun onDurationSelected(duration: DurationPreset) {
-        _uiState.update {
-            it.copy(
-                selectedDuration = duration,
-                enhancedPlan = null
-            )
-        }
-    }
-
-    fun onAspectRatioSelected(aspectRatio: AspectRatioOption) {
-        _uiState.update { it.copy(selectedAspectRatio = aspectRatio) }
-    }
-
-    fun clearStatusBanner() {
-        _uiState.update { it.copy(statusBannerKu = null) }
-    }
-
-    fun clearError() {
-        _uiState.update {
-            it.copy(
-                errorMessageKu = null,
-                pipelineStage = if (it.pipelineStage is PipelineStage.Error) PipelineStage.Idle else it.pipelineStage
-            )
-        }
-    }
-
-    private fun formatApiOrUnexpectedError(t: Throwable, fallbackKu: String): String {
-        val rawMessage = t.message.orEmpty()
-        val className = t::class.simpleName.orEmpty()
-        val causeMessage = t.cause?.message.orEmpty()
-
-        val isApiKeyIssue = rawMessage.contains("API key", ignoreCase = true) ||
-            rawMessage.contains("InvalidAPIKey", ignoreCase = true) ||
-            rawMessage.contains("API_KEY_INVALID", ignoreCase = true) ||
-            className.contains("InvalidAPIKey", ignoreCase = true) ||
-            causeMessage.contains("API key", ignoreCase = true)
-
-        return if (isApiKeyIssue) {
-            "کلیلی APIی ڕاستەقینە دیاری نەکراوە یان نادروستە. تکایە کلیلێکی دروستی Gemini / Firebase API دابنێ."
-        } else {
-            t.localizedMessage?.takeIf { it.isNotBlank() } ?: fallbackKu
-        }
-    }
-
-    fun enhancePromptOnly(context: Context) {
-        val state = _uiState.value
-        val imageUri = state.selectedImageUri
-        if (imageUri == null) {
-            _uiState.update {
-                it.copy(errorMessageKu = "تکایە سەرەتا وێنەیەک هەڵبژێرە بۆ ئەوەی Gemini شیکاری بکات.")
-            }
-            return
-        }
-        if (state.isBusy) return
-
-        activePipelineJob = viewModelScope.launch {
-            _uiState.update {
-                it.copy(
-                    isEnhancingOnly = true,
-                    streamingPromptPreview = "",
-                    errorMessageKu = null,
-                    statusBannerKu = null
-                )
-            }
-            try {
-                val plan = promptEnhancer.enhanceFor2dAnimation(
-                    context = context.applicationContext,
-                    imageUri = imageUri,
-                    kurdishPrompt = state.kurdishPrompt,
-                    style = state.selectedStyle,
-                    clipCount = state.selectedDuration.clipCount,
-                    onStreamProgress = { partial ->
-                        _uiState.update { it.copy(streamingPromptPreview = partial) }
-                    }
-                )
-                _uiState.update {
-                    it.copy(
-                        isEnhancingOnly = false,
-                        streamingPromptPreview = "",
-                        enhancedPlan = plan,
-                        editableEnglishPrompt = plan.enhancedEnglishPrompt,
-                        statusBannerKu = "پلانی ٢ ڕەهەندی ئامادەکرا و وەرگیرا بۆ ئەوەی بە سەرکەوتوویی دەقەکە بدەقە بکرێت."
-                    )
-                }
-            } catch (e: CancellationException) {
-                _uiState.update {
-                    it.copy(
-                        isEnhancingOnly = false,
-                        streamingPromptPreview = ""
-                    )
-                }
-                throw e
-            } catch (e: TimeoutCancellationException) {
-                Log.e(TAG, "Prompt enhancement timed out", e)
-                _uiState.update {
-                    it.copy(
-                        isEnhancingOnly = false,
-                        streamingPromptPreview = "",
-                        errorMessageKu = "کاتی وەڵامدانەوەی Gemini تەواو بوو. تکایە دووبارە هەوڵ بدەرەوە."
-                    )
-                }
-            } catch (t: Throwable) {
-                Log.e(TAG, "Prompt enhancement failed", t)
-                val msg = formatApiOrUnexpectedError(
-                    t,
-                    "باشترکردنی دەق سەرکەوتوو نەبوو."
-                )
-                _uiState.update {
-                    it.copy(
-                        isEnhancingOnly = false,
-                        streamingPromptPreview = "",
-                        errorMessageKu = msg
-                    )
-                }
-            }
-        }
-    }
-
-    fun startGenerationPipeline(context: Context) {
-        val state = _uiState.value
-        val imageUri = state.selectedImageUri
-        if (imageUri == null) {
-            _uiState.update {
-                it.copy(errorMessageKu = "تکایە سەرەتا وێنەیەک باربکە بۆ دەستپێکردنی ئەنیمەیشن.")
-            }
-            return
-        }
-        if (state.isBusy) return
-
-        val appContext = context.applicationContext
-        val projectId = "km_${System.currentTimeMillis()}"
-
-        activePipelineJob = viewModelScope.launch {
-            _uiState.update {
-                it.copy(
-                    activeTab = StudioTab.PLAYBACK,
-                    pipelineStage = PipelineStage.EnhancingPrompt,
-                    generatedClips = emptyList(),
-                    activePlaybackClipIndex = 0,
-                    errorMessageKu = null,
-                    statusBannerKu = null
-                )
-            }
-            try {
-                val existingPlan = state.enhancedPlan
-                val plan = if (existingPlan != null && state.editableEnglishPrompt.isNotBlank()) {
-                    existingPlan.copy(enhancedEnglishPrompt = state.editableEnglishPrompt.trim())
-                } else {
-                    promptEnhancer.enhanceFor2dAnimation(
-                        context = appContext,
-                        imageUri = imageUri,
-                        kurdishPrompt = state.kurdishPrompt,
-                        style = state.selectedStyle,
-                        clipCount = state.selectedDuration.clipCount,
-                        onStreamProgress = { partial ->
-                            _uiState.update { it.copy(streamingPromptPreview = partial) }
-                        }
-                    ).also { generatedPlan ->
-                        _uiState.update {
-                            it.copy(
-                                enhancedPlan = generatedPlan,
-                                editableEnglishPrompt = generatedPlan.enhancedEnglishPrompt,
-                                streamingPromptPreview = ""
-                            )
-                        }
-                    }
-                }
-
-                var currentStartFrameFile = veoRepository.prepareInitialFrameFile(
-                    context = appContext,
-                    sourceUri = imageUri,
-                    projectId = projectId
-                )
-
-                val totalClips = state.selectedDuration.clipCount
-                val clipDuration = state.selectedDuration.clipDurationSeconds
-
-                for (clipIndex in 1..totalClips) {
-                    val beatPrompt = plan.clipBeats.getOrElse(clipIndex - 1) {
-                        plan.enhancedEnglishPrompt
-                    }
-
-                    _uiState.update {
-                        it.copy(
-                            pipelineStage = PipelineStage.GeneratingClip(
-                                clipIndex = clipIndex,
-                                totalClips = totalClips,
-                                pollAttempt = 1,
-                                elapsedSeconds = 0
-                            )
-                        )
-                    }
-
-                    val (clipMp4File, promptUsed) = veoRepository.generateSequentialClip(
-                        context = appContext,
-                        projectId = projectId,
-                        clipIndex = clipIndex,
-                        totalClips = totalClips,
-                        startFrameFile = currentStartFrameFile,
-                        enhancedBasePrompt = plan.enhancedEnglishPrompt,
-                        clipBeatPrompt = beatPrompt,
-                        style = state.selectedStyle,
-                        veoModel = state.selectedModel,
-                        aspectRatio = state.selectedAspectRatio,
-                        durationSeconds = clipDuration,
-                        onPollProgress = { attempt, elapsed ->
-                            _uiState.update {
-                                it.copy(
-                                    pipelineStage = PipelineStage.GeneratingClip(
-                                        clipIndex = clipIndex,
-                                        totalClips = totalClips,
-                                        pollAttempt = attempt,
-                                        elapsedSeconds = elapsed
-                                    )
-                                )
-                            }
-                        }
-                    )
-
-                    var extractedLastFrame: File? = null
-                    if (clipIndex < totalClips) {
-                        _uiState.update {
-                            it.copy(
-                                pipelineStage = PipelineStage.ExtractingLastFrame(
-                                    clipIndex = clipIndex,
-                                    totalClips = totalClips
-                                )
-                            )
-                        }
-                        extractedLastFrame = veoRepository.extractLastFrame(
-                            context = appContext,
-                            videoFile = clipMp4File,
-                            projectId = projectId,
-                            clipIndex = clipIndex
-                        )
-                    }
-
-                    val generatedClip = GeneratedClip(
-                        clipIndex = clipIndex,
-                        totalClips = totalClips,
-                        videoFilePath = clipMp4File.absolutePath,
-                        durationSeconds = clipDuration,
-                        startFramePath = currentStartFrameFile.absolutePath,
-                        lastFramePath = extractedLastFrame?.absolutePath,
-                        promptUsed = promptUsed,
-                        modelUsed = state.selectedModel.modelId
-                    )
-
-                    _uiState.update { current ->
-                        current.copy(generatedClips = current.generatedClips + generatedClip)
-                    }
-
-                    if (extractedLastFrame != null) {
-                        currentStartFrameFile = extractedLastFrame
-                    }
-                }
-
-                _uiState.update {
-                    it.copy(
-                        pipelineStage = PipelineStage.Completed(
-                            totalClips = totalClips,
-                            totalSeconds = state.selectedDuration.totalGeneratedSeconds
-                        ),
-                        statusBannerKu = "هەموو $totalClips کلیپەکە (${state.selectedDuration.totalGeneratedSeconds} چرکە) بە سەرکەوتوویی ئامادە کران!"
-                    )
-                }
-            } catch (e: CancellationException) {
-                _uiState.update {
-                    it.copy(
-                        pipelineStage = PipelineStage.Idle,
-                        streamingPromptPreview = "",
-                        statusBannerKu = "پرۆسەی دروستکردن وەستێنرا."
-                    )
-                }
-                throw e
-            } catch (e: TimeoutCancellationException) {
-                Log.e(TAG, "Pipeline timed out", e)
-                val msg = "کاتی پەیوەندی تەواو بوو. تکایە دووبارە هەوڵ بدەرەوە."
-                _uiState.update {
-                    it.copy(
-                        streamingPromptPreview = "",
-                        pipelineStage = PipelineStage.Error(msg, null),
-                        errorMessageKu = msg
-                    )
-                }
-            } catch (e: VeoPipelineException) {
-                Log.e(TAG, "Veo pipeline error: ${e.technicalMessage}", e)
-                _uiState.update {
-                    it.copy(
-                        streamingPromptPreview = "",
-                        pipelineStage = PipelineStage.Error(e.userMessageKu, null),
-                        errorMessageKu = e.userMessageKu
-                    )
-                }
-            } catch (t: Throwable) {
-                Log.e(TAG, "Unexpected pipeline failure", t)
-                val msg = formatApiOrUnexpectedError(
-                    t,
-                    "هەڵەیەکی نەخوازراو ڕوویدا."
-                )
-                _uiState.update {
-                    it.copy(
-                        streamingPromptPreview = "",
-                        pipelineStage = PipelineStage.Error(msg, null),
-                        errorMessageKu = msg
-                    )
-                }
-            }
-        }
-    }
-
-    fun cancelGeneration() {
-        activePipelineJob?.cancel()
-        activePipelineJob = null
-    }
-
-    fun selectPlaybackClip(index: Int, sequentialMode: Boolean) {
-        _uiState.update {
-            it.copy(
-                activePlaybackClipIndex = index,
-                playSequentially = sequentialMode
-            )
-        }
-    }
-
-    fun toggleSequentialMode(sequential: Boolean) {
-        _uiState.update { it.copy(playSequentially = sequential) }
-    }
-
-    fun downloadClipToGallery(context: Context, clip: GeneratedClip) {
-        viewModelScope.launch {
-            try {
-                val uriStr = veoRepository.saveClipToDeviceGallery(
-                    context = context.applicationContext,
-                    videoFile = File(clip.videoFilePath),
-                    clipIndex = clip.clipIndex
-                )
-                _uiState.update { state ->
-                    state.copy(
-                        generatedClips = state.generatedClips.map {
-                            if (it.clipIndex == clip.clipIndex) it.copy(savedToGalleryUri = uriStr) else it
-                        },
-                        statusBannerKu = "کلیپی ${clip.clipIndex} بە سەرکەوتوویی لە گالەری پاشەکەوت کرا."
-                    )
-                }
-            } catch (t: Throwable) {
-                Log.e(TAG, "Failed saving clip ${clip.clipIndex}", t)
-                _uiState.update {
-                    it.copy(
-                        errorMessageKu = t.localizedMessage ?: "نەتوانرا کلیپەکە دابگیرێت."
-                    )
-                }
-            }
-        }
-    }
-
-    fun shareClip(context: Context, clip: GeneratedClip) {
-        try {
-            val file = File(clip.videoFilePath)
-            if (!file.exists()) {
-                _uiState.update { it.copy(errorMessageKu = "فایلی ڤیدیۆ نەدۆزرایەوە.") }
-                return
-            }
-            val uri = FileProvider.getUriForFile(
-                context,
-                "${context.packageName}.fileprovider",
-                file
-            )
-            val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                type = "video/mp4"
-                putExtra(Intent.EXTRA_STREAM, uri)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
-            context.startActivity(
-                Intent.createChooser(shareIntent, "هاوبەشکردنی کلیپی ${clip.clipIndex}")
-            )
-        } catch (t: Throwable) {
-            Log.e(TAG, "Failed sharing clip ${clip.clipIndex}", t)
-            _uiState.update {
-                it.copy(errorMessageKu = t.localizedMessage ?: "نەتوانرا کلیپەکە هاوبەش بکرێت.")
-            }
-        }
-    }
+data class StudioUiState(
+    val activeTab: StudioTab = StudioTab.CREATE,
+    val selectedImageUri: Uri? = null,
+    val kurdishPrompt: String = "",
+    val editableEnglishPrompt: String = "",
+    val streamingPromptPreview: String = "",
+    val enhancedPlan: EnhancedPromptPlan? = null,
+    val selectedStyle: AnimationStylePreset = AnimationStylePreset.KURDISH_STORYBOOK,
+    val selectedModel: VeoModelOption = VeoModelOption.VEO_FAST,
+    val selectedDuration: DurationPreset = DurationPreset.SHORT_8S,
+    val selectedAspectRatio: AspectRatioOption = AspectRatioOption.PORTRAIT_9_16,
+    val pipelineStage: PipelineStage = PipelineStage.Idle,
+    val generatedClips: List<GeneratedClip> = emptyList(),
+    val activePlaybackClipIndex: Int = 0,
+    val playSequentially: Boolean = true,
+    val isEnhancingOnly: Boolean = false,
+    val statusBannerKu: String? = null,
+    val errorMessageKu: String? = null
+) {
+    val isBusy: Boolean
+        get() = isEnhancingOnly || pipelineStage is PipelineStage.EnhancingPrompt ||
+            pipelineStage is PipelineStage.GeneratingClip ||
+            pipelineStage is PipelineStage.ExtractingLastFrame
 }
