@@ -24,7 +24,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.json.JSONObject
-import kotlin.comparisons.maxOf
+import kotlin.math.max
 
 private const val TAG = "GeminiPromptEnhancer"
 private const val PRIMARY_TIMEOUT_MS = 25_000L
@@ -231,7 +231,7 @@ class GeminiPromptEnhancer {
             val original = BitmapFactory.decodeStream(stream) ?: return@use null
             val width = original.width
             val height = original.height
-            val longest = maxOf(width, height)
+            val longest = max(width, height)
             if (longest <= maxDimension) {
                 return@use original
             }
