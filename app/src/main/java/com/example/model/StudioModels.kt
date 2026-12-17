@@ -1,10 +1,10 @@
-package com.example.model
+package com.aistudio.kurdimotion.kxrpvz.model
 
 import android.net.Uri
 
 enum class StudioTab(val titleKu: String) {
-    CREATE("دروستکردن"),
-    PLAYBACK("بینین و پەخش")
+    CREATE("ستۆدیۆ"),
+    PLAYBACK("پەخش و کلیپەکان")
 }
 
 enum class AnimationStylePreset(
@@ -13,67 +13,74 @@ enum class AnimationStylePreset(
     val subtitleKu: String,
     val promptArtDirection: String
 ) {
-    KURDISH_STORYBOOK(
-        titleKu = "چیرۆکی کوردی ٢D",
-        titleEn = "Kurdish 2D Storybook",
-        subtitleKu = "هێڵی ڕوون و ڕەنگی گەرم بە شێوازی چیرۆکی کوردی",
-        promptArtDirection = "2D hand-drawn Kurdish storybook illustration style, clean ink outlines, warm earthy tones, cel shading, expressive 2D character motion"
+    HAND_DRAWN_2D_ANIME(
+        titleKu = "ئەنیمێی دەستی ٢ ڕەهەندی",
+        titleEn = "Hand-Drawn 2D Anime",
+        subtitleKu = "هێڵی قەڵەمی پاک، سێبەری سێڵ و جووڵەی ٢ ڕەهەندی شل",
+        promptArtDirection = "Hand-drawn 2D anime art style, clean ink lineart, cel shading, fluid 2D character motion, no 3D CGI"
     ),
-    CLASSIC_ANIME_2D(
-        titleKu = "ئەنیمێی کلاسیکی ٢D",
-        titleEn = "Classic 2D Anime",
-        subtitleKu = "جوڵەی نەرمی ئەنیمێ و سێبەری تەختی ٢ ڕەهەندی",
-        promptArtDirection = "Classic 2D cel-shaded anime art style, crisp lineart, hand-painted background, fluid 2D keyframe animation"
+    CLASSIC_CEL_CARTOON(
+        titleKu = "کارتۆنی کلاسیکی سێڵ-شەید",
+        titleEn = "Classic Cel-Shaded Cartoon",
+        subtitleKu = "هێڵی تۆخ و ڕەنگی گەش و سێبەری کلاسیکی دوو-تۆن",
+        promptArtDirection = "Classic 2D cel-shaded cartoon style, bold dark outlines, vibrant flat colors, two-tone shading, expressive 2D motion"
     ),
-    INK_WATERCOLOR_2D(
-        titleKu = "قەڵەم و ئاوارەنگی ٢D",
-        titleEn = "2D Ink & Watercolor",
-        subtitleKu = "هێڵی حبر لەگەڵ ڕەنگی ئاویی ناسک و هونەری",
-        promptArtDirection = "2D ink and watercolor wash animation style, delicate linework, textured 2D background, gentle hand-drawn movement"
+    STORYBOOK_2D(
+        titleKu = "کتێبی چیرۆکی ٢ ڕەهەندی",
+        titleEn = "2D Storybook Illustration",
+        subtitleKu = "نیگارکێشانی نەرمی گواش و پێنووسی ڕەنگاوڕەنگ بە ڕووکاری کاغەز",
+        promptArtDirection = "2D storybook illustration style, soft gouache and colored pencil texture, paper grain feel, warm hand-crafted 2D animation"
     ),
-    COMIC_CEL_2D(
-        titleKu = "کۆمیک و سێبەری تەخت",
-        titleEn = "2D Comic Cel",
-        subtitleKu = "کۆنتراستی دیار و شێوازی کۆمیکی ٢ ڕەهەندی",
-        promptArtDirection = "Bold 2D comic book and cel animation style, strong ink contours, flat vibrant colors, dynamic 2D poses"
+    STUDIO_CINEMATIC_2D(
+        titleKu = "سینەمای ستۆدیۆی ٢ ڕەهەندی",
+        titleEn = "Studio Cinematic 2D",
+        subtitleKu = "ئاستی فیلمی سینەمایی ٢ ڕەهەندی ٢٤ فرەیم بە ڕووناکی دراماتیک",
+        promptArtDirection = "Cinematic 2D studio animation, 24fps hand-crafted feel, dramatic 2D lighting and depth, rich painted backgrounds"
     )
 }
 
 enum class VeoModelOption(
     val titleKu: String,
+    val badgeEn: String,
     val modelId: String,
     val descriptionKu: String
 ) {
-    VEO_FAST(
-        titleKu = "Veo خێرا",
-        modelId = "veo-3.0-fast-generate-001",
-        descriptionKu = "خێراتر بۆ دروستکردنی کلیپە یەک لە دوای یەکەکان"
+    VEO_3_1_ULTRA(
+        titleKu = "Veo 3.1 کوالێتی زۆر بەرز",
+        badgeEn = "Ultra",
+        modelId = "veo-3.1-generate-preview",
+        descriptionKu = "وردەکاری ناوازە، هێڵکاری پاک و جووڵەی سینەمایی ٢ ڕەهەندی (بنەڕەتی)"
     ),
-    VEO_STANDARD(
-        titleKu = "Veo کوالێتی بەرز",
-        modelId = "veo-3.0-generate-001",
-        descriptionKu = "وردەکاری زیاتر بۆ دیمەنە ٢ ڕەهەندییەکان"
+    VEO_3_1_FAST(
+        titleKu = "Veo 3.1 خێرا",
+        badgeEn = "Fast",
+        modelId = "veo-3.1-fast-generate-preview",
+        descriptionKu = "خێراتر بۆ تاقیکردنەوە و ئامادەکردنی کلیپی ٢ ڕەهەندی"
     )
 }
 
 enum class DurationPreset(
     val labelKu: String,
+    val clipSummaryKu: String,
     val clipCount: Int,
     val clipDurationSeconds: Int,
     val totalGeneratedSeconds: Int
 ) {
-    SHORT_8S("٨ چرکە (١ کلیپ)", clipCount = 1, clipDurationSeconds = 8, totalGeneratedSeconds = 8),
-    MEDIUM_16S("١٦ چرکە (٢ کلیپ)", clipCount = 2, clipDurationSeconds = 8, totalGeneratedSeconds = 16),
-    LONG_24S("٢٤ چرکە (٣ کلیپ)", clipCount = 3, clipDurationSeconds = 8, totalGeneratedSeconds = 24)
+    SEC_30("٣٠ چرکە", "4 کلیپ (32 چرکە)", clipCount = 4, clipDurationSeconds = 8, totalGeneratedSeconds = 32),
+    SEC_40("٤٠ چرکە", "5 کلیپ (40 چرکە)", clipCount = 5, clipDurationSeconds = 8, totalGeneratedSeconds = 40),
+    SEC_50("٥٠ چرکە", "7 کلیپ (56 چرکە)", clipCount = 7, clipDurationSeconds = 8, totalGeneratedSeconds = 56),
+    SEC_60_PLUS("+٦٠ چرکە", "8 کلیپ (64 چرکە)", clipCount = 8, clipDurationSeconds = 8, totalGeneratedSeconds = 64)
 }
 
 enum class AspectRatioOption(
-    val label: String,
+    val labelKu: String,
     val ratioValue: String
 ) {
-    PORTRAIT_9_16("9:16 (تیکتۆک / ڕیلز)", "9:16"),
-    LANDSCAPE_16_9("16:9 (یوتیوب / ئاسۆیی)", "16:9"),
-    SQUARE_1_1("1:1 (چوارگۆشە)", "1:1")
+    LANDSCAPE_16_9("16:9 یوتیوب / ئاسۆیی", "16:9"),
+    PORTRAIT_9_16("9:16 تیکتۆک / ڕیلز", "9:16"),
+    PORTRAIT_4_5("4:5 فەیسبووک / ئینستاگرام", "4:5"),
+    SQUARE_1_1("1:1 چوارگۆشە", "1:1"),
+    CLASSIC_4_3("4:3 کلاسیکی", "4:3")
 }
 
 data class EnhancedPromptPlan(
@@ -127,10 +134,10 @@ data class StudioUiState(
     val editableEnglishPrompt: String = "",
     val streamingPromptPreview: String = "",
     val enhancedPlan: EnhancedPromptPlan? = null,
-    val selectedStyle: AnimationStylePreset = AnimationStylePreset.KURDISH_STORYBOOK,
-    val selectedModel: VeoModelOption = VeoModelOption.VEO_FAST,
-    val selectedDuration: DurationPreset = DurationPreset.SHORT_8S,
-    val selectedAspectRatio: AspectRatioOption = AspectRatioOption.PORTRAIT_9_16,
+    val selectedStyle: AnimationStylePreset = AnimationStylePreset.HAND_DRAWN_2D_ANIME,
+    val selectedModel: VeoModelOption = VeoModelOption.VEO_3_1_ULTRA,
+    val selectedDuration: DurationPreset = DurationPreset.SEC_30,
+    val selectedAspectRatio: AspectRatioOption = AspectRatioOption.LANDSCAPE_16_9,
     val pipelineStage: PipelineStage = PipelineStage.Idle,
     val generatedClips: List<GeneratedClip> = emptyList(),
     val activePlaybackClipIndex: Int = 0,
@@ -140,7 +147,8 @@ data class StudioUiState(
     val errorMessageKu: String? = null
 ) {
     val isBusy: Boolean
-        get() = isEnhancingOnly || pipelineStage is PipelineStage.EnhancingPrompt ||
+        get() = isEnhancingOnly ||
+            pipelineStage is PipelineStage.EnhancingPrompt ||
             pipelineStage is PipelineStage.GeneratingClip ||
             pipelineStage is PipelineStage.ExtractingLastFrame
 }
