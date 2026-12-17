@@ -1,4 +1,4 @@
-package com.example.ui.components
+package com.aistudio.kurdimotion.kxrpvz.ui.components
 
 import android.net.Uri
 import android.view.ViewGroup
@@ -56,11 +56,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -69,21 +69,32 @@ import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
-import com.example.R
-import com.example.model.AspectRatioOption
-import com.example.model.GeneratedClip
-import com.example.model.PipelineStage
-import com.example.ui.theme.CelAmberPrimary
-import com.example.ui.theme.CelCoralSecondary
-import com.example.ui.theme.CelTealTertiary
-import com.example.ui.theme.JetBrainsMonoFontFamily
-import com.example.ui.theme.StudioDeepBg
-import com.example.ui.theme.StudioErrorContainer
-import com.example.ui.theme.StudioErrorRed
-import com.example.ui.theme.StudioOutline
-import com.example.ui.theme.StudioSurface
-import com.example.ui.theme.StudioSurfaceElevated
+import com.aistudio.kurdimotion.kxrpvz.R
+import com.aistudio.kurdimotion.kxrpvz.model.AspectRatioOption
+import com.aistudio.kurdimotion.kxrpvz.model.GeneratedClip
+import com.aistudio.kurdimotion.kxrpvz.model.PipelineStage
+import com.aistudio.kurdimotion.kxrpvz.ui.theme.CelAmberPrimary
+import com.aistudio.kurdimotion.kxrpvz.ui.theme.CelCoralSecondary
+import com.aistudio.kurdimotion.kxrpvz.ui.theme.CelTealTertiary
+import com.aistudio.kurdimotion.kxrpvz.ui.theme.JetBrainsMonoFontFamily
+import com.aistudio.kurdimotion.kxrpvz.ui.theme.StudioDeepBg
+import com.aistudio.kurdimotion.kxrpvz.ui.theme.StudioOutline
+import com.aistudio.kurdimotion.kxrpvz.ui.theme.StudioSurface
+import com.aistudio.kurdimotion.kxrpvz.ui.theme.StudioSurfaceElevated
 import java.io.File
+
+private val ErrorRed = Color(0xFFEF5350)
+private val ErrorContainer = Color(0xFF2E1518)
+
+private fun AspectRatioOption.toComposeAspectRatio(): Float {
+    return when (this) {
+        AspectRatioOption.LANDSCAPE_16_9 -> 16f / 9f
+        AspectRatioOption.PORTRAIT_9_16 -> 9f / 16f
+        AspectRatioOption.PORTRAIT_4_5 -> 4f / 5f
+        AspectRatioOption.SQUARE_1_1 -> 1f
+        AspectRatioOption.CLASSIC_4_3 -> 4f / 3f
+    }
+}
 
 @Composable
 fun VideoPlaybackPanel(
@@ -185,7 +196,7 @@ fun PipelineProgressCard(
         is PipelineStage.Error -> Tuple5(
             "پڕۆسە وەستا",
             stage.messageKu,
-            StudioErrorRed,
+            ErrorRed,
             0f,
             false
         )
@@ -197,7 +208,7 @@ fun PipelineProgressCard(
             .fillMaxWidth()
             .testTag("pipeline_progress_card"),
         colors = CardDefaults.cardColors(
-            containerColor = if (stage is PipelineStage.Error) StudioErrorContainer else StudioSurface
+            containerColor = if (stage is PipelineStage.Error) ErrorContainer else StudioSurface
         ),
         shape = MaterialTheme.shapes.large,
         border = BorderStroke(1.dp, accent.copy(alpha = 0.6f))
@@ -270,9 +281,9 @@ fun PipelineProgressCard(
                 )
             }
 
-            if (stage is PipelineStage.Error && !stage.technicalDetails.isNullOrBlank()) {
+            if (stage is PipelineStage.Error && !stage.technicalDetail.isNullOrBlank()) {
                 Text(
-                    text = stage.technicalDetails,
+                    text = stage.technicalDetail,
                     style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMonoFontFamily),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 3,
@@ -290,7 +301,7 @@ fun PipelineProgressCard(
                     border = BorderStroke(1.dp, CelCoralSecondary.copy(alpha = 0.7f))
                 ) {
                     Text(
-                        text = stringResource(R.string.cancel_generation_cta),
+                        text = "وەستاندنی پرۆسە",
                         color = CelCoralSecondary
                     )
                 }
@@ -350,6 +361,9 @@ fun SequentialExoPlayerCard(
             currentMediaIndex = safeIndex
         }
     }
+
+    val isPortrait = aspectRatio == AspectRatioOption.PORTRAIT_9_16 || aspectRatio == AspectRatioOption.PORTRAIT_4_5
+    val composeRatio = aspectRatio.toComposeAspectRatio()
 
     Card(
         modifier = Modifier
@@ -422,14 +436,8 @@ fun SequentialExoPlayerCard(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .then(
-                        if (aspectRatio == AspectRatioOption.PORTRAIT_9_16) {
-                            Modifier.heightIn(max = 420.dp)
-                        } else {
-                            Modifier
-                        }
-                    )
-                    .aspectRatio(aspectRatio.ratioFloat, matchHeightConstraintsFirst = aspectRatio == AspectRatioOption.PORTRAIT_9_16)
+                    .then(if (isPortrait) Modifier.heightIn(max = 420.dp) else Modifier)
+                    .aspectRatio(composeRatio, matchHeightConstraintsFirst = isPortrait)
                     .clip(MaterialTheme.shapes.medium)
                     .background(StudioDeepBg)
                     .border(1.dp, StudioOutline, MaterialTheme.shapes.medium),
@@ -461,7 +469,7 @@ fun SequentialExoPlayerCard(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = stringResource(R.string.play_all_sequence),
+                    text = "پەخشی یەک لە دوای یەک بەبێ وەستان",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -516,7 +524,7 @@ fun ClipContinuityCard(
                         shape = RoundedCornerShape(8.dp)
                     ) {
                         Text(
-                            text = stringResource(R.string.clip_label, clip.clipIndex),
+                            text = "کلیپی ${clip.clipIndex}",
                             style = MaterialTheme.typography.labelLarge,
                             color = if (isPlaying) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
@@ -543,7 +551,6 @@ fun ClipContinuityCard(
                 }
             }
 
-            // Visual Frame Continuity Chain: Start Frame -> Extracted Last Frame
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -551,7 +558,7 @@ fun ClipContinuityCard(
             ) {
                 FrameThumb(
                     filePath = clip.startFramePath,
-                    label = if (clip.clipIndex == 1) "وێنەی سەرەتا" else "فڕەیمی بەردەوام",
+                    label = if (clip.clipIndex == 1) "وێنەی سەرەتا" else "فرەیمی بەردەوام",
                     modifier = Modifier.weight(1f)
                 )
 
@@ -572,7 +579,7 @@ fun ClipContinuityCard(
                     }
                     FrameThumb(
                         filePath = clip.lastFramePath,
-                        label = "کۆتا فڕەیم -> کلیپی ${clip.clipIndex + 1}",
+                        label = "کۆتا فرەیم -> کلیپی ${clip.clipIndex + 1}",
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -601,7 +608,7 @@ fun ClipContinuityCard(
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        text = if (clip.savedToGalleryUri != null) "پاشەکەوتکرا" else stringResource(R.string.download_mp4),
+                        text = if (clip.savedToGalleryUri != null) "پاشەکەوتکرا" else "داگرتنی MP4",
                         style = MaterialTheme.typography.labelLarge
                     )
                 }
@@ -616,11 +623,11 @@ fun ClipContinuityCard(
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Share,
-                        contentDescription = stringResource(R.string.share_mp4),
+                        contentDescription = "هاوبەشکردن",
                         tint = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(Modifier.width(6.dp))
-                    Text(text = stringResource(R.string.share_mp4))
+                    Text(text = "هاوبەشکردن")
                 }
             }
         }
@@ -693,12 +700,12 @@ fun PlaybackEmptyState() {
                 modifier = Modifier.size(34.dp)
             )
             Text(
-                text = stringResource(R.string.playback_empty_title),
+                text = "هێشتا هیچ کلیپێک دروست نەکراوە",
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface
             )
             Text(
-                text = stringResource(R.string.playback_empty_desc),
+                text = "لە بەشی ستۆدیۆ وێنە و وەسفەکەت دابنێ و کلیپە ٢ ڕەهەندییەکان دروست بکە.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
