@@ -1,12 +1,12 @@
-package com.example.data
+package com.aistudio.kurdimotion.kxrpvz.data
 
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.util.Log
-import com.example.model.AnimationStylePreset
-import com.example.model.EnhancedPromptPlan
+import com.aistudio.kurdimotion.kxrpvz.model.AnimationStylePreset
+import com.aistudio.kurdimotion.kxrpvz.model.EnhancedPromptPlan
 import com.google.firebase.Firebase
 import com.google.firebase.ai.GenerativeModel
 import com.google.firebase.ai.ai
